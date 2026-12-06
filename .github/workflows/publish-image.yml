@@ -1,0 +1,51 @@
+name: publish-image
+
+on:
+  push:
+    branches:
+      - main
+    paths:
+      - docs/**
+      - Caddyfile
+      - Containerfile
+      - .github/workflows/publish-image.yml
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  packages: write
+
+concurrency:
+  group: publish-image-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  publish:
+    name: publish
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Log in to GHCR
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          file: ./Containerfile
+          push: true
+          tags: ghcr.io/${{ github.repository }}:latest
+
+      # The tenant host pulls anonymously. A package created by the first push is
+      # private, so make it public in the same run; the operator can also flip it
+      # in the package settings if this token lacks the scope.
+      - name: Make the package public
+        run: gh api --method PATCH "/user/packages/container/personal-site" -f visibility=public
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
