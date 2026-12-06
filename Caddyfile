@@ -3,6 +3,13 @@
 #
 # The tenant publishes this app at /apps/personal-site. Tailscale Serve may strip
 # that prefix or forward it, so both shapes serve the same tree.
+# The tenant runs the image with a read-only root; Caddy's admin endpoint would
+# try to autosave under /config and log an error on every start.
+{
+	admin off
+	persist_config off
+}
+
 :8080 {
 	root * /srv/site
 	encode zstd gzip
