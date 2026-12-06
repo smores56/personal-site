@@ -41,11 +41,3 @@ jobs:
           file: ./Containerfile
           push: true
           tags: ghcr.io/${{ github.repository }}:latest
-
-      # The tenant host pulls anonymously. A package created by the first push is
-      # private, so make it public in the same run; the operator can also flip it
-      # in the package settings if this token lacks the scope.
-      - name: Make the package public
-        run: gh api --method PATCH "/user/packages/container/personal-site" -f visibility=public
-        env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
